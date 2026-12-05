@@ -1,0 +1,229 @@
+<template>
+  <div class="page">
+    <div class="header">
+      <input type="button" class="btn-back" value="←" @click="goBack" />
+      <text class="title">📊 状态详情</text>
+    </div>
+
+    <!-- 天数进度 -->
+    <div class="progress-section">
+      <text class="progress-label">进度: 第{{gameData.day}}天 / {{maxDays}}天</text>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: {{progressPct}}%;"></div>
+      </div>
+    </div>
+
+    <!-- 详细属性 -->
+    <div class="stat-card" for="(i, item) in detailRows" tid="d{{i}}">
+      <text class="stat-icon">{{item.icon}}</text>
+      <text class="stat-name">{{item.name}}</text>
+      <div class="stat-progress">
+        <div class="stat-fill" style="width: {{item.pct}}%; background-color: {{item.color}};"></div>
+      </div>
+      <text class="stat-value">{{item.value}}/{{item.max}}</text>
+    </div>
+
+    <!-- 日志 -->
+    <div class="log-section">
+      <text class="section-title">最近记录</text>
+      <scroll scroll-y="true" bounces="true" class="log-scroll">
+        <div class="log-wrap">
+          <text class="log-item" for="(i, log) in reversedLogs" tid="l{{i}}">{{log}}</text>
+        </div>
+      </scroll>
+    </div>
+  </div>
+</template>
+
+<script>
+import gameEngine from '../../assets/gameEngine.js';
+import { STATS, GAME_CONFIG } from '../../assets/gameData.js';
+import router from '@blueos.app.appmanager.router';
+
+export default {
+  data: {
+    gameData: null,
+    detailRows: [],
+    reversedLogs: [],
+    progressPct: 0,
+    maxDays: GAME_CONFIG.MAX_DAYS
+  },
+
+  onReady() {
+    var self = this;
+    gameEngine.getData().then(function(data) {
+      self.gameData = data;
+      self.buildRows();
+    });
+  },
+
+  onShow() {
+    var self = this;
+    gameEngine.getData().then(function(data) {
+      self.gameData = data;
+      self.buildRows();
+    });
+  },
+
+  buildRows() {
+    if (!this.gameData) return;
+    var rows = [];
+    for (var i = 0; i < STATS.length; i++) {
+      var s = STATS[i];
+      var val = this.gameData[s.key] || 0;
+      rows.push({
+        icon: s.icon,
+        name: s.name,
+        value: val,
+        max: s.max,
+        pct: Math.min(100, Math.round(val / s.max * 100)),
+        color: gameEngine.getStatColor(val, s.max)
+      });
+    }
+    this.detailRows = rows;
+    this.progressPct = Math.round((this.gameData.day - 1) / GAME_CONFIG.MAX_DAYS * 100);
+    this.reversedLogs = (this.gameData.log || []).slice().reverse();
+  },
+
+  goBack() {
+    router.back();
+  }
+};
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  background-color: #1a1a2e;
+}
+
+.header {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.btn-back {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  background-color: #636e72;
+  color: #fff;
+  border-radius: 15px;
+  margin-right: 8px;
+}
+
+.title {
+  color: #fff;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.progress-section {
+  width: 100%;
+  padding: 8px;
+  background-color: #16213e;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.progress-label {
+  color: #aaa;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background-color: #333;
+  border-radius: 5px;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #00b894;
+  border-radius: 5px;
+}
+
+.stat-card {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  background-color: #16213e;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+
+.stat-icon {
+  font-size: 15px;
+  margin-right: 6px;
+}
+
+.stat-name {
+  color: #fff;
+  font-size: 11px;
+  width: 32px;
+}
+
+.stat-progress {
+  flex: 1;
+  height: 8px;
+  background-color: #333;
+  border-radius: 4px;
+  margin: 0 6px;
+}
+
+.stat-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.stat-value {
+  color: #ccc;
+  font-size: 10px;
+  width: 42px;
+  text-align: right;
+}
+
+.log-section {
+  width: 100%;
+  flex: 1;
+}
+
+.section-title {
+  color: #aaa;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.log-scroll {
+  position: relative;
+  left: 0;
+  width: 100%;
+  height: 140px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+.log-wrap {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  padding: 6px;
+  background-color: #16213e;
+  border-radius: 6px;
+}
+
+.log-item {
+  color: #888;
+  font-size: 9px;
+  margin-bottom: 2px;
+  lines: 1;
+}
+</style>

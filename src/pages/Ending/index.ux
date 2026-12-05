@@ -1,0 +1,153 @@
+<template>
+  <div class="page" style="background-color: {{endingBg}};">
+    <div class="icon-wrap">
+      <text class="ending-icon">{{endingIcon}}</text>
+    </div>
+    <text class="ending-title">{{endingTitle}}</text>
+    <text class="ending-desc">{{endingDesc}}</text>
+
+    <div class="stats-box">
+      <text class="stats-title">📊 最终统计</text>
+      <div class="stat-row" for="(i, item) in statList" tid="es{{i}}">
+        <text class="s-icon">{{item.icon}}</text>
+        <text class="s-name">{{item.name}}</text>
+        <text class="s-value">{{item.value}}</text>
+      </div>
+    </div>
+
+    <input type="button" class="btn-restart" value="🔄 再来一局" @click="restartGame" />
+  </div>
+</template>
+
+<script>
+import gameEngine from '../../assets/gameEngine.js';
+import router from '@blueos.app.appmanager.router';
+
+export default {
+  data: {
+    gameData: null,
+    endingTitle: '游戏结束',
+    endingDesc: '',
+    endingIcon: '🎮',
+    endingBg: '#1a1a2e',
+    statList: []
+  },
+
+  onReady() {
+    var self = this;
+    gameEngine.getData().then(function(data) {
+      self.gameData = data;
+      var ending = data.ending;
+      if (ending) {
+        self.endingTitle = ending.title;
+        self.endingDesc = ending.desc;
+        self.endingIcon = ending.icon;
+        self.endingBg = ending.bg;
+      }
+      self.statList = [
+        { icon: '📚', name: '最终学业', value: data.study },
+        { icon: '❤️', name: '最终健康', value: data.health },
+        { icon: '😊', name: '最终心情', value: data.mood },
+        { icon: '👥', name: '最终社交', value: data.social },
+        { icon: '💰', name: '存款', value: data.money + '元' },
+        { icon: '📅', name: '度过天数', value: data.day + '天' }
+      ];
+    });
+  },
+
+  restartGame() {
+    var self = this;
+    gameEngine.resetGame().then(function() {
+      router.replace({ uri: '/pages/Home' });
+    });
+  }
+};
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+}
+
+.icon-wrap {
+  width: 70px;
+  height: 70px;
+  border-radius: 35px;
+  background-color: rgba(255,255,255,0.2);
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ending-icon {
+  font-size: 40px;
+}
+
+.ending-title {
+  color: #fff;
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.ending-desc {
+  color: rgba(255,255,255,0.8);
+  font-size: 12px;
+  text-align: center;
+  lines: 3;
+  margin-bottom: 12px;
+}
+
+.stats-box {
+  width: 90%;
+  padding: 10px;
+  background-color: rgba(0,0,0,0.3);
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+.stats-title {
+  color: #fdcb6e;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.stat-row {
+  flex-direction: row;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.s-icon {
+  font-size: 12px;
+  margin-right: 6px;
+}
+
+.s-name {
+  color: rgba(255,255,255,0.8);
+  font-size: 11px;
+  flex: 1;
+}
+
+.s-value {
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.btn-restart {
+  width: 75%;
+  height: 36px;
+  font-size: 13px;
+  background-color: #fff;
+  color: #333;
+  border-radius: 18px;
+}
+</style>

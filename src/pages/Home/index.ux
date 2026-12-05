@@ -1,0 +1,468 @@
+<template>
+  <div class="page">
+    <!-- 顶部状态栏 -->
+    <div class="status-bar">
+      <div class="day-info">
+        <text class="day-text">第{{gameData.day}}天</text>
+      </div>
+      <div class="period-badge" style="background-color: {{periodBg}}">
+        <text class="period-text">{{periodName}}</text>
+      </div>
+    </div>
+
+    <!-- 状态面板 -->
+    <div class="stats-panel">
+      <div class="stat-item" for="(i, item) in statRows" tid="s{{i}}">
+        <text class="stat-icon">{{item.icon}}</text>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar" style="width: {{item.pct}}%; background-color: {{item.color}};"></div>
+        </div>
+        <text class="stat-num">{{item.value}}</text>
+      </div>
+    </div>
+
+    <!-- 场景选择 -->
+    <div class="scene-section">
+      <text class="section-title">选择地点</text>
+      <div class="scene-grid">
+        <div 
+          class="scene-card" 
+          for="(i, scene) in availableScenes" 
+          tid="sc{{i}}"
+          style="background-color: {{scene.bg}};"
+          @click="selectScene(i)"
+        >
+          <text class="scene-icon">{{scene.icon}}</text>
+          <text class="scene-name">{{scene.name}}</text>
+        </div>
+      </div>
+    </div>
+
+    <!-- 当前场景操作面板 -->
+    <div class="action-panel" if="{{showAction}}">
+      <div class="action-header">
+        <text class="action-title">{{curScene.icon}} {{curScene.name}}</text>
+        <input type="button" class="btn-close" value="×" @click="closeScene" />
+      </div>
+      <text class="action-desc">{{curScene.desc}}</text>
+      <div class="action-list">
+        <input 
+          type="button" 
+          class="action-btn" 
+          for="(i, action) in curScene.actions" 
+          tid="a{{i}}"
+          value="{{action.text}}"
+          @click="doSceneAction(i)"
+        />
+      </div>
+    </div>
+
+    <!-- 底部按钮 -->
+    <div class="bottom-bar">
+      <input type="button" class="btn-status" value="📊 详细" @click="goStatus" />
+      <input type="button" class="btn-reset" value="🔄 重开" @click="restartGame" />
+    </div>
+
+    <!-- 事件弹窗 -->
+    <div class="event-mask" if="{{showEvent}}">
+      <div class="event-card">
+        <text class="event-title">🎲 {{pendingEvent.title}}</text>
+        <text class="event-desc">{{pendingEvent.desc}}</text>
+        <div class="event-choices">
+          <input 
+            type="button" 
+            class="event-btn" 
+            for="(i, choice) in pendingEvent.choices" 
+            tid="ev{{i}}"
+            value="{{choice.text}}"
+            @click="chooseEvent(i)"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import gameEngine from '../../assets/gameEngine.js';
+import { STATS } from '../../assets/gameData.js';
+import router from '@blueos.app.appmanager.router';
+import prompt from '@blueos.window.prompt';
+
+export default {
+  data: {
+    gameData: null,
+    availableScenes: [],
+    curScene: null,
+    curSceneIdx: -1,
+    periodName: '',
+    periodBg: '#f39c12',
+    statRows: [],
+    showAction: false,
+    showEvent: false,
+    pendingEvent: null,
+    periodColors: ['#f39c12', '#e67e22', '#3498db', '#2c3e50']
+  },
+
+  onReady() {
+    var self = this;
+    gameEngine.getData().then(function(data) {
+      self.gameData = data;
+      self.afterLoad();
+    });
+  },
+
+  onShow() {
+    var self = this;
+    if (!this.gameData) return;
+    gameEngine.getData().then(function(data) {
+      self.gameData = data;
+      self.afterLoad();
+    });
+  },
+
+  afterLoad() {
+    if (!this.gameData) return;
+    this.periodName = gameEngine.getPeriodName(this.gameData.period);
+    this.periodBg = this.periodColors[(this.gameData.period - 1) % 4];
+    this.availableScenes = gameEngine.getAvailableScenes(this.gameData.period);
+
+    // 生成 statRows 供 for 循环
+    var rows = [];
+    for (var i = 0; i < STATS.length; i++) {
+      var s = STATS[i];
+      var val = this.gameData[s.key] || 0;
+      rows.push({
+        icon: s.icon,
+        value: val,
+        pct: Math.min(100, Math.round(val / s.max * 100)),
+        color: gameEngine.getStatColor(val, s.max)
+      });
+    }
+    this.statRows = rows;
+
+    // 处理挂起的事件
+    if (this.gameData.pendingEvent) {
+      this.pendingEvent = this.gameData.pendingEvent;
+      this.showEvent = true;
+    }
+
+    // 检查游戏结束
+    if (this.gameData.gameOver) {
+      router.replace({ uri: '/pages/Ending' });
+    }
+  },
+
+  selectScene(idx) {
+    this.curSceneIdx = idx;
+    this.curScene = this.availableScenes[idx];
+    this.showAction = true;
+  },
+
+  closeScene() {
+    this.showAction = false;
+    this.curScene = null;
+    this.curSceneIdx = -1;
+  },
+
+  doSceneAction(actionIdx) {
+    if (!this.curScene) return;
+    var action = this.curScene.actions[actionIdx];
+    var self = this;
+
+    // 体力不足检查
+    if (action.energy < 0 && this.gameData.energy + action.energy < 0) {
+      try { prompt.showToast({ message: '体力不足！' }); } catch (e) {}
+      return;
+    }
+
+    this.gameData = gameEngine.doAction(this.gameData, action);
+    this.gameData = gameEngine.advanceTime(this.gameData);
+
+    gameEngine.saveData(this.gameData).then(function() {
+      self.closeScene();
+      self.afterLoad();
+
+      if (self.gameData.gameOver) {
+        router.replace({ uri: '/pages/Ending' });
+      }
+    });
+  },
+
+  chooseEvent(idx) {
+    if (!this.pendingEvent) return;
+    var choice = this.pendingEvent.choices[idx];
+    var self = this;
+    this.gameData = gameEngine.handleEventChoice(this.gameData, choice);
+    this.showEvent = false;
+    this.pendingEvent = null;
+
+    gameEngine.saveData(this.gameData).then(function() {
+      self.afterLoad();
+      if (self.gameData.gameOver) {
+        router.replace({ uri: '/pages/Ending' });
+      }
+    });
+  },
+
+  goStatus() {
+    router.push({ uri: '/pages/Status' });
+  },
+
+  restartGame() {
+    var self = this;
+    gameEngine.resetGame().then(function(data) {
+      self.gameData = data;
+      self.closeScene();
+      self.showEvent = false;
+      self.pendingEvent = null;
+      self.afterLoad();
+    });
+  }
+};
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  background-color: #1a1a2e;
+}
+
+.status-bar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.day-info {
+  padding: 3px 10px;
+  background-color: #16213e;
+  border-radius: 10px;
+}
+
+.day-text {
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.period-badge {
+  padding: 3px 14px;
+  border-radius: 10px;
+}
+
+.period-text {
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.stats-panel {
+  flex-direction: row;
+  justify-content: space-around;
+  width: 100%;
+  padding: 6px;
+  background-color: #16213e;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.stat-item {
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+}
+
+.stat-icon {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.stat-bar-wrap {
+  width: 6px;
+  height: 28px;
+  background-color: #333;
+  border-radius: 3px;
+  flex-direction: column-reverse;
+}
+
+.stat-bar {
+  width: 100%;
+  border-radius: 3px;
+}
+
+.stat-num {
+  color: #fff;
+  font-size: 9px;
+  margin-top: 2px;
+}
+
+.scene-section {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.section-title {
+  color: #aaa;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.scene-grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.scene-card {
+  width: 23%;
+  padding: 8px 0;
+  border-radius: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.scene-icon {
+  font-size: 18px;
+  margin-bottom: 1px;
+}
+
+.scene-name {
+  color: #fff;
+  font-size: 9px;
+  text-align: center;
+}
+
+.action-panel {
+  width: 100%;
+  padding: 8px;
+  background-color: #16213e;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.action-header {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.action-title {
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.btn-close {
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  background-color: #e74c3c;
+  color: #fff;
+  border-radius: 12px;
+}
+
+.action-desc {
+  color: #aaa;
+  font-size: 10px;
+  margin-bottom: 6px;
+  lines: 2;
+}
+
+.action-list {
+  flex-direction: column;
+}
+
+.action-btn {
+  width: 100%;
+  height: 32px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  background-color: #0984e3;
+  color: #fff;
+  border-radius: 5px;
+}
+
+.bottom-bar {
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.btn-status {
+  flex: 1;
+  height: 30px;
+  margin-right: 4px;
+  font-size: 11px;
+  background-color: #6c5ce7;
+  color: #fff;
+  border-radius: 5px;
+}
+
+.btn-reset {
+  flex: 1;
+  height: 30px;
+  margin-left: 4px;
+  font-size: 11px;
+  background-color: #636e72;
+  color: #fff;
+  border-radius: 5px;
+}
+
+.event-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0,0,0,0.85);
+  justify-content: center;
+  align-items: center;
+}
+
+.event-card {
+  width: 85%;
+  padding: 14px;
+  background-color: #16213e;
+  border-radius: 10px;
+  border-width: 2px;
+  border-color: #0984e3;
+  flex-direction: column;
+}
+
+.event-title {
+  color: #fdcb6e;
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.event-desc {
+  color: #fff;
+  font-size: 12px;
+  lines: 3;
+  margin-bottom: 10px;
+}
+
+.event-choices {
+  flex-direction: column;
+}
+
+.event-btn {
+  width: 100%;
+  height: 32px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  background-color: #6c5ce7;
+  color: #fff;
+  border-radius: 5px;
+}
+</style>

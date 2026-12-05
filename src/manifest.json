@@ -1,0 +1,50 @@
+{
+  "package": "com.campus.simulator",
+  "name": "校园模拟器",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minPlatformVersion": 1070,
+  "icon": "/assets/images/icon.png",
+  "appCategory": [
+    "games",
+    "pastime"
+  ],
+  "deviceTypeList": [
+    "watch-square"
+  ],
+  "permissions": [],
+  "config": {
+    "designWidth": 390
+  },
+  "display": {
+    "backgroundColor": "#1a1a2e"
+  },
+  "features": [
+    {
+      "name": "blueos.storage.storage"
+    },
+    {
+      "name": "blueos.app.appmanager.router"
+    },
+    {
+      "name": "blueos.window.prompt"
+    }
+  ],
+  "router": {
+    "entry": "pages/Home",
+    "pages": {
+      "pages/Home": {
+        "component": "index"
+      },
+      "pages/Status": {
+        "component": "index"
+      },
+      "pages/Ending": {
+        "component": "index"
+      }
+    }
+  },
+  "distrubuteRules": {
+    "minAPILevel": 1
+  }
+}

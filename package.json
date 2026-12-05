@@ -1,0 +1,11 @@
+{
+  "name": "campus-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "校园生活模拟器 - BlueOS 手表应用",
+  "scripts": {
+    "build": "node scripts/build.js --target square --mode release",
+    "build:debug": "node scripts/build.js --target square --mode debug",
+    "check": "node scripts/check.js"
+  }
+}
