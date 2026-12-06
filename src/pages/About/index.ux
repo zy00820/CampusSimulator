@@ -1,0 +1,188 @@
+<template>
+  <div class="page">
+    <div class="header">
+      <input type="button" class="btn-back" value="←" @click="goBack" />
+      <text class="title">ℹ️ 关于</text>
+    </div>
+
+    <div class="app-card">
+      <text class="app-icon">🏫</text>
+      <text class="app-name">校园生活模拟器</text>
+      <text class="app-ver">版本 v1.0.0</text>
+      <text class="app-desc">一款专为手表设计的校园文字冒险游戏。14天的大学生活，6大属性，10+种结局，你的每一个选择都影响未来。</text>
+    </div>
+
+    <div class="team-section">
+      <text class="section-title">🛠️ 开发者团队</text>
+      <div class="dev-list">
+        <div class="dev-item" for="(i, dev) in devs" tid="d{{i}}">
+          <div class="dev-avatar" style="background-color: {{dev.color}}">
+            <text class="dev-initial">{{dev.initial}}</text>
+          </div>
+          <div class="dev-info">
+            <text class="dev-name">{{dev.name}}</text>
+            <text class="dev-role">{{dev.role}}</text>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <text class="footer-text">Made with ❤️ for BlueOS</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@blueos.app.appmanager.router';
+
+export default {
+  data: {
+    devs: [
+      { name: 'xbo',       role: '策划 · 剧本',  initial: 'X', color: '#6c5ce7' },
+      { name: '宝塔',      role: '主程 · 引擎',  initial: '宝', color: '#0984e3' },
+      { name: '哈胡_',     role: '美术 · UI',    initial: '哈', color: '#e17055' },
+      { name: '雷神zy',    role: '打包 · 发布',  initial: '雷', color: '#00b894' }
+    ]
+  },
+
+  goBack() {
+    router.back();
+  }
+};
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  background-color: #1a1a2e;
+}
+
+.header {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.btn-back {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  background-color: #636e72;
+  color: #fff;
+  border-radius: 15px;
+  margin-right: 10px;
+}
+
+.title {
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.app-card {
+  width: 100%;
+  padding: 16px;
+  background-color: #16213e;
+  border-radius: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.app-icon {
+  font-size: 44px;
+  margin-bottom: 6px;
+}
+
+.app-name {
+  color: #fff;
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.app-ver {
+  color: #888;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.app-desc {
+  color: #aaa;
+  font-size: 11px;
+  text-align: center;
+  lines: 3;
+}
+
+.team-section {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  color: #aaa;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.dev-list {
+  width: 100%;
+  background-color: #16213e;
+  border-radius: 10px;
+  padding: 6px 0;
+}
+
+.dev-item {
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 14px;
+}
+
+.dev-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  justify-content: center;
+  align-items: center;
+  margin-right: 12px;
+}
+
+.dev-initial {
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.dev-info {
+  flex-direction: column;
+}
+
+.dev-name {
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.dev-role {
+  color: #888;
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+.footer {
+  width: 100%;
+  align-items: center;
+  margin-top: auto;
+  padding-bottom: 10px;
+}
+
+.footer-text {
+  color: #555;
+  font-size: 11px;
+}
+</style>

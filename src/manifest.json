@@ -41,6 +41,15 @@
       },
       "pages/Ending": {
         "component": "index"
+      },
+      "pages/Settings": {
+        "component": "index"
+      },
+      "pages/About": {
+        "component": "index"
+      },
+      "pages/Donate": {
+        "component": "index"
       }
     }
   },

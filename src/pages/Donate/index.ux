@@ -1,0 +1,138 @@
+<template>
+  <div class="page">
+    <div class="header">
+      <input type="button" class="btn-back" value="←" @click="goBack" />
+      <text class="title">💝 赞赏支持</text>
+    </div>
+
+    <div class="tip-card">
+      <text class="tip-title">你的支持是我们最大的动力！</text>
+      <text class="tip-desc">如果游戏给你带来了乐趣，请扫描下方二维码，一杯奶茶就好~</text>
+    </div>
+
+    <div class="qr-card">
+      <image class="qr-img" src="/assets/images/qrcode.png" />
+      <text class="qr-label">微信扫一扫</text>
+    </div>
+
+    <div class="thanks-card">
+      <text class="thanks-emoji">🙏</text>
+      <text class="thanks-text">感谢每一位支持我们的玩家</text>
+      <text class="thanks-text-small">你们的鼓励让校园模拟器变得更好</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@blueos.app.appmanager.router';
+
+export default {
+  data: {},
+
+  goBack() {
+    router.back();
+  }
+};
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  background-color: #1a1a2e;
+}
+
+.header {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.btn-back {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  background-color: #636e72;
+  color: #fff;
+  border-radius: 15px;
+  margin-right: 10px;
+}
+
+.title {
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.tip-card {
+  width: 100%;
+  padding: 14px;
+  background-color: #16213e;
+  border-radius: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.tip-title {
+  color: #fdcb6e;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.tip-desc {
+  color: #aaa;
+  font-size: 11px;
+  text-align: center;
+  lines: 2;
+}
+
+.qr-card {
+  width: 180px;
+  height: 200px;
+  background-color: #fff;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.qr-img {
+  width: 150px;
+  height: 150px;
+}
+
+.qr-label {
+  color: #333;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.thanks-card {
+  width: 100%;
+  align-items: center;
+  padding: 14px;
+}
+
+.thanks-emoji {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+
+.thanks-text {
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.thanks-text-small {
+  color: #888;
+  font-size: 11px;
+  margin-top: 3px;
+}
+</style>

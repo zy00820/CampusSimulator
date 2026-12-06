@@ -61,6 +61,7 @@
     <div class="bottom-bar">
       <input type="button" class="btn-status" value="📊 详细" @click="goStatus" />
       <input type="button" class="btn-reset" value="🔄 重开" @click="restartGame" />
+      <input type="button" class="btn-settings" value="⚙️" @click="goSettings" />
     </div>
 
     <!-- 事件弹窗 -->
@@ -207,6 +208,10 @@ export default {
 
   goStatus() {
     router.push({ uri: '/pages/Status' });
+  },
+
+  goSettings() {
+    router.push({ uri: '/pages/Settings' });
   },
 
   restartGame() {
@@ -414,6 +419,16 @@ export default {
   font-size: 11px;
   background-color: #636e72;
   color: #fff;
+  border-radius: 5px;
+}
+
+.btn-settings {
+  width: 30px;
+  height: 30px;
+  margin-left: 6px;
+  font-size: 14px;
+  background-color: #2d3436;
+  color: #fdcb6e;
   border-radius: 5px;
 }
 
