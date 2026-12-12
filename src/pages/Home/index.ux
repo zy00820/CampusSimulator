@@ -1,64 +1,77 @@
 <template>
   <div class="page">
-    <!-- 纯 CSS 渐变背景（零图片内存开销） -->
-
     <!-- 顶部状态栏 -->
-    <div class="status-bar glass-bar">
-      <div class="day-info glass-chip">
-        <text class="day-text">第{{gameData.day}}天</text>
-      </div>
-      <div class="period-badge" style="background: linear-gradient(135deg, {{periodBg}}dd, {{periodBg}}88);">
-        <text class="period-text">{{periodName}}</text>
-      </div>
+    <div class="status-bar">
+      <text class="day-text">{{dayText}}</text>
+      <text class="period-text" style="background-color: {{periodBg}};">{{periodName}}</text>
     </div>
 
     <!-- 状态面板 -->
     <div class="stats-panel">
-      <div class="stat-item" for="(i, item) in statRows" tid="s{{i}}">
+      <div class="stat-item" for="(i, item) in statRows">
         <text class="stat-icon">{{item.icon}}</text>
         <div class="stat-bar-wrap">
-          <div class="stat-bar" style="width: {{item.pct}}%; background-color: {{item.color}};"></div>
+          <div class="stat-bar" style="height: {{item.pct}}%; background-color: {{item.color}};"></div>
         </div>
         <text class="stat-num">{{item.value}}</text>
       </div>
     </div>
 
-    <!-- 场景选择 -->
-    <div class="scene-section">
+    <!-- 地点选择：两列 -->
+    <div class="scene-section" if="{{!showAction && !showEvent}}">
       <text class="section-title">选择地点</text>
       <div class="scene-grid">
-        <div 
-          class="scene-card" 
-          for="(i, scene) in availableScenes" 
-          tid="sc{{i}}"
-          @click="selectScene(i)"
-        >
-          <image class="scene-bg-img" src="{{scene.bgImg}}" />
-          <div class="scene-card-inner">
-            <text class="scene-icon">{{scene.icon}}</text>
-            <text class="scene-name">{{scene.name}}</text>
+        <div class="scene-col">
+          <div class="scene-card" for="(i, it) in leftScenes" @click="selectScene(it.idx)">
+            <image class="scene-bg-img" src="{{it.bgImg}}" alt="" />
+            <div class="scene-card-inner">
+              <text class="scene-name">{{it.icon}} {{it.name}}</text>
+            </div>
           </div>
         </div>
+        <div class="scene-col">
+          <div class="scene-card" for="(i, it) in rightScenes" @click="selectScene(it.idx)">
+            <image class="scene-bg-img" src="{{it.bgImg}}" alt="" />
+            <div class="scene-card-inner">
+              <text class="scene-name">{{it.icon}} {{it.name}}</text>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- 当前场景操作面板 -->
-    <div class="action-panel" if="{{showAction}}">
+    <div class="action-panel" if="{{showAction && !showEvent}}">
       <div class="action-header">
         <text class="action-title">{{curScene.icon}} {{curScene.name}}</text>
         <input type="button" class="btn-close" value="×" @click="closeScene" />
       </div>
       <text class="action-desc">{{curScene.desc}}</text>
       <div class="action-list">
-        <input 
-          type="button" 
-          class="action-btn" 
-          for="(i, action) in curScene.actions" 
-          tid="a{{i}}"
+        <input
+          type="button"
+          class="action-btn"
+          for="(i, action) in curScene.actions"
           value="{{action.text}}"
           @click="doSceneAction(i)"
         />
+      </div>
+    </div>
+
+    <!-- 随机事件（普通卡片，不用绝对定位） -->
+    <div class="event-mask" if="{{showEvent}}">
+      <div class="event-card">
+        <text class="event-title">🎲 {{pendingEvent.title}}</text>
+        <text class="event-desc">{{pendingEvent.desc}}</text>
+        <div class="event-choices">
+          <input
+            type="button"
+            class="event-btn"
+            for="(i, choice) in pendingEvent.choices"
+            value="{{choice.text}}"
+            @click="chooseEvent(i)"
+          />
+        </div>
       </div>
     </div>
 
@@ -67,24 +80,6 @@
       <input type="button" class="btn-status" value="📊 详细" @click="goStatus" />
       <input type="button" class="btn-reset" value="🔄 重开" @click="restartGame" />
       <input type="button" class="btn-settings" value="⚙️" @click="goSettings" />
-    </div>
-
-    <!-- 事件弹窗 -->
-    <div class="event-mask" if="{{showEvent}}">
-      <div class="event-card">
-        <text class="event-title">🎲 {{pendingEvent.title}}</text>
-        <text class="event-desc">{{pendingEvent.desc}}</text>
-        <div class="event-choices">
-          <input 
-            type="button" 
-            class="event-btn" 
-            for="(i, choice) in pendingEvent.choices" 
-            tid="ev{{i}}"
-            value="{{choice.text}}"
-            @click="chooseEvent(i)"
-          />
-        </div>
-      </div>
     </div>
   </div>
 </template>
@@ -98,7 +93,10 @@ import prompt from '@blueos.window.prompt';
 export default {
   data: {
     gameData: null,
+    dayText: '第 1 天',
     availableScenes: [],
+    leftScenes: [],
+    rightScenes: [],
     curScene: null,
     curSceneIdx: -1,
     periodName: '',
@@ -132,6 +130,23 @@ export default {
     this.periodName = gameEngine.getPeriodName(this.gameData.period);
     this.periodBg = this.periodColors[(this.gameData.period - 1) % 4];
     this.availableScenes = gameEngine.getAvailableScenes(this.gameData.period);
+    this.dayText = '第 ' + this.gameData.day + ' 天';
+
+    // 分成左右两列（避免 flex-wrap 在真机失效）
+    var left = [];
+    var right = [];
+    for (var j = 0; j < this.availableScenes.length; j++) {
+      var sc = this.availableScenes[j];
+      var item = {
+        idx: j,
+        icon: sc.icon || '',
+        name: sc.name || '',
+        bgImg: sc.bgImg || ''
+      };
+      if (j % 2 === 0) { left.push(item); } else { right.push(item); }
+    }
+    this.leftScenes = left;
+    this.rightScenes = right;
 
     // 生成 statRows 供 for 循环
     var rows = [];
@@ -240,8 +255,8 @@ export default {
   align-items: center;
   width: 100%;
   height: 100%;
-  padding: 8px;
-  background: linear-gradient(160deg, #1a0b2e 0%, #2d1b4e 30%, #16213e 65%, #0f0f23 100%);
+  padding: 8px 16px;
+  background-color: #150F2A;
 }
 
 /* ========== 轻量卡片样式（无 backdrop-filter） ========== */
@@ -295,7 +310,7 @@ export default {
   flex-direction: row;
   justify-content: space-around;
   width: 100%;
-  padding: 8px 6px;
+  padding: 5px 4px;
   background-color: rgba(25, 18, 50, 0.70);
   border-radius: 12px;
   border-width: 1px;
@@ -316,7 +331,7 @@ export default {
 
 .stat-bar-wrap {
   width: 6px;
-  height: 28px;
+  height: 20px;
   background-color: rgba(0, 0, 0, 0.45);
   border-radius: 3px;
   flex-direction: column-reverse;
@@ -350,47 +365,44 @@ export default {
 
 .scene-grid {
   flex-direction: row;
-  flex-wrap: wrap;
   justify-content: space-between;
+  width: 100%;
+}
+
+.scene-col {
+  width: 48%;
+  flex-direction: column;
 }
 
 .scene-card {
-  position: relative;
-  width: 48%;
-  height: 70px;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  height: 46px;
+  padding: 3px;
   border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
+  background-color: rgba(30, 22, 58, 0.92);
   border-width: 1px;
-  border-color: rgba(255, 255, 255, 0.20);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
 .scene-bg-img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  width: 38px;
+  height: 40px;
+  border-radius: 7px;
 }
 
 .scene-card-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  flex: 1;
+  padding-left: 6px;
   justify-content: center;
-  align-items: center;
-  background-color: rgba(0, 0, 0, 0.40);
-}
-
-.scene-icon {
-  font-size: 22px;
-  margin-bottom: 1px;
 }
 
 .scene-name {
   color: #fff;
-  font-size: 11px;
-  text-align: center;
+  font-size: 10px;
+  lines: 2;
 }
 
 /* ========== 操作面板 ========== */
@@ -446,7 +458,7 @@ export default {
   height: 32px;
   margin-bottom: 4px;
   font-size: 12px;
-  background: linear-gradient(135deg, #0984e3 0%, #6c5ce7 100%);
+  background-color: #5A4BD6;
   border-radius: 6px;
   border-width: 1px;
   border-color: rgba(255, 255, 255, 0.22);
@@ -459,7 +471,8 @@ export default {
   z-index: 2;
   flex-direction: row;
   justify-content: space-between;
-  width: 100%;
+  width: 270px;
+  align-self: center;
 }
 
 .btn-status {
@@ -467,7 +480,7 @@ export default {
   height: 30px;
   margin-right: 4px;
   font-size: 11px;
-  background: linear-gradient(135deg, #6c5ce7 0%, #9b59b6 100%);
+  background-color: #6C5CE7;
   border-radius: 6px;
   border-width: 1px;
   border-color: rgba(255, 255, 255, 0.22);
@@ -479,7 +492,7 @@ export default {
   height: 30px;
   margin-left: 4px;
   font-size: 11px;
-  background: linear-gradient(135deg, #636e72 0%, #2d3436 100%);
+  background-color: #3A3F44;
   border-radius: 6px;
   border-width: 1px;
   border-color: rgba(255, 255, 255, 0.18);
@@ -491,31 +504,24 @@ export default {
   height: 30px;
   margin-left: 6px;
   font-size: 14px;
-  background: linear-gradient(135deg, #2d3436 0%, #1a1e22 100%);
+  background-color: #23262B;
   border-radius: 6px;
   border-width: 1px;
   border-color: rgba(255, 255, 255, 0.18);
   color: #fdcb6e;
 }
 
-/* ========== 事件弹窗（纯渐变卡片） ========== */
+/* ========== 随机事件卡片（普通流式布局，不用绝对定位） ========== */
 .event-mask {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(5, 3, 20, 0.88);
-  z-index: 10;
-  justify-content: center;
-  align-items: center;
+  width: 100%;
+  margin-bottom: 6px;
 }
 
 .event-card {
-  width: 85%;
-  padding: 16px;
-  background-color: rgba(25, 18, 50, 0.92);
-  border-radius: 14px;
+  width: 100%;
+  padding: 14px;
+  background-color: rgba(25, 18, 50, 0.96);
+  border-radius: 12px;
   border-width: 1px;
   border-color: rgba(253, 203, 110, 0.55);
   flex-direction: column;
@@ -544,7 +550,7 @@ export default {
   height: 32px;
   margin-bottom: 6px;
   font-size: 11px;
-  background: linear-gradient(135deg, #6c5ce7 0%, #9b59b6 100%);
+  background-color: #6C5CE7;
   border-radius: 6px;
   border-width: 1px;
   border-color: rgba(255, 255, 255, 0.22);
