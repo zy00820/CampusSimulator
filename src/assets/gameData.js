@@ -7,7 +7,7 @@ export const SCENES = {
     name: '清晨宿舍',
     desc: '阳光透过窗帘，新的一天开始了。',
     bg: '#2d3436',
-    bgImg: '/assets/images/scene_dorm_m.png',
+    bgImg: '/assets/images/scene_dorm_m.jpg',
     icon: '🌅',
     actions: [
       { id: 'wake_up', text: '起床洗漱', energy: -5, mood: 5, nextPeriod: true },
@@ -21,7 +21,7 @@ export const SCENES = {
     name: '食堂·早餐',
     desc: '食堂飘来包子油条的香味。',
     bg: '#e17055',
-    bgImg: '/assets/images/scene_canteen_m.png',
+    bgImg: '/assets/images/scene_canteen_m.jpg',
     icon: '🥟',
     actions: [
       { id: 'eat_normal', text: '吃常规早餐', money: -10, energy: 20, health: 5 },
@@ -33,7 +33,7 @@ export const SCENES = {
   classroom: {
     id: 'classroom',
     name: '教室',
-    desc: '老师在讲台上讲课，同学们认真听讲。',    bgImg: '/assets/images/scene_class_m.png',
+    desc: '老师在讲台上讲课，同学们认真听讲。',    bgImg: '/assets/images/scene_class_m.jpg',
     icon: '📚',
     actions: [
       { id: 'listen_careful', text: '认真听讲', energy: -10, study: 20, mood: 5 },
@@ -45,7 +45,7 @@ export const SCENES = {
   library: {
     id: 'library',
     name: '图书馆',
-    desc: '安静的图书馆是学习的好地方。',    bgImg: '/assets/images/scene_library_m.png',
+    desc: '安静的图书馆是学习的好地方。',    bgImg: '/assets/images/scene_library_m.jpg',
     icon: '📖',
     actions: [
       { id: 'read_books', text: '认真读书', energy: -15, study: 25, mood: 5 },
@@ -57,7 +57,7 @@ export const SCENES = {
   playground: {
     id: 'playground',
     name: '操场',
-    desc: '同学们在操场上运动。',    bgImg: '/assets/images/scene_playground_d.png',
+    desc: '同学们在操场上运动。',    bgImg: '/assets/images/scene_playground_d.jpg',
     icon: '⚽',
     actions: [
       { id: 'play_basketball', text: '打篮球', energy: -25, health: 20, mood: 15, social: 10 },
@@ -69,7 +69,7 @@ export const SCENES = {
   canteen_lunch: {
     id: 'canteen_lunch',
     name: '食堂·午餐',
-    desc: '午餐时间，食堂人声鼎沸。',    bgImg: '/assets/images/scene_canteen_n.png',
+    desc: '午餐时间，食堂人声鼎沸。',    bgImg: '/assets/images/scene_canteen_n.jpg',
     icon: '🍚',
     actions: [
       { id: 'eat_lunch_1', text: '一荤两素', money: -15, energy: 25, health: 10 },
@@ -81,7 +81,7 @@ export const SCENES = {
   shop: {
     id: 'shop',
     name: '小卖部',
-    desc: '校门口的小卖部，琳琅满目。',    bgImg: '/assets/images/scene_store.png',
+    desc: '校门口的小卖部，琳琅满目。',    bgImg: '/assets/images/scene_store.jpg',
     icon: '🏪',
     actions: [
       { id: 'buy_snack', text: '买零食', money: -15, mood: 10, energy: 5, health: -5 },
@@ -93,7 +93,7 @@ export const SCENES = {
   dorm_night: {
     id: 'dorm_night',
     name: '夜晚宿舍',
-    desc: '夜深了，室友们都在各自忙。',    bgImg: '/assets/images/scene_dorm_n.png',
+    desc: '夜深了，室友们都在各自忙。',    bgImg: '/assets/images/scene_dorm_n.jpg',
     icon: '🌙',
     actions: [
       { id: 'sleep_early', text: '早睡养神', energy: 35, health: 10, mood: 5 },
