@@ -692,57 +692,6 @@
 
   .link-row a:hover { color: #fff; border-color: #fff; }
 
-  .dl-right h3 {
-    margin: 0 0 14px;
-    font-size: 14px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-weight: 700;
-  }
-
-  .install {
-    list-style: none;
-    margin: 0 0 22px;
-    padding: 0;
-    counter-reset: ins;
-  }
-
-  .install li {
-    position: relative;
-    padding-left: 34px;
-    margin-bottom: 14px;
-    font-size: 14px;
-    color: #CFC8E8;
-  }
-
-  .install li::before {
-    counter-increment: ins;
-    content: counter(ins);
-    position: absolute;
-    left: 0;
-    top: 1px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: #120C24;
-    background: linear-gradient(135deg, #B7A6FF, #FF9CC8);
-  }
-
-  .install code {
-    font-family: var(--mono);
-    font-size: 12px;
-    padding: 2px 6px;
-    border-radius: 5px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid var(--rule);
-    color: #E7E2FF;
-  }
-
   .table-wrap {
     max-height: 600px;
     overflow-x: auto;
@@ -1234,13 +1183,6 @@
       </div>
 
       <div class="dl-right">
-        <h3>安装步骤</h3>
-        <ol class="install">
-          <li>在手表上开启<strong>开发者模式</strong>（设置 → 关于 → 连点版本号）。</li>
-          <li>手机端用 <strong>OrbitV</strong> 选择这个 RPK，蓝牙推送到手表；或者电脑上用<br><code>adb install com.campus.simulator.release.1.0.0.rpk</code></li>
-          <li>在手表应用列表里找到「校园生活模拟器」，打开即玩。</li>
-        </ol>
-
         <div class="table-wrap">
           <table>
             <thead>
