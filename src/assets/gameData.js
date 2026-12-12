@@ -81,13 +81,27 @@ export const SCENES = {
   shop: {
     id: 'shop',
     name: '小卖部',
-    desc: '校门口的小卖部，琳琅满目。',    bgImg: '/assets/images/scene_store.jpg',
+    desc: '校门口的小卖部，货架上什么都有。',    bgImg: '/assets/images/scene_store.jpg',
     icon: '🏪',
     actions: [
-      { id: 'buy_snack', text: '买零食', money: -15, mood: 10, energy: 5, health: -5 },
-      { id: 'buy_drink', text: '买饮料', money: -10, mood: 5, energy: 10 },
-      { id: 'buy_book', text: '买参考书', money: -30, study: 15 },
-      { id: 'buy_gift', text: '买小礼物', money: -25, social: 15, mood: 10 }
+      { id: 'buy_coffee', text: '☕ 咖啡 12元 · 体力+18', money: -12, energy: 18, mood: 4 },
+      { id: 'buy_energy', text: '🥤 能量饮料 18元 · 体力+28', money: -18, energy: 28, health: -4 },
+      { id: 'buy_stationery', text: '✏️ 文具套装 25元 · 学业+12', money: -25, study: 12 },
+      { id: 'buy_giftbox', text: '🎁 生日礼物 40元 · 社交+18', money: -40, social: 18, mood: 8 },
+      { id: 'buy_gear', text: '🏋️ 健身器材 60元 · 健康+15', money: -60, health: 15 },
+      { id: 'buy_snack', text: '🍿 零食 8元 · 心情+7', money: -8, mood: 7, health: -3 }
+    ]
+  },
+  part_time: {
+    id: 'part_time',
+    name: '兼职',
+    desc: '校门口的小店在招临时工，干一天结一天。',    bgImg: '/assets/images/scene_store.jpg',
+    icon: '💼',
+    actions: [
+      { id: 'job_flyer', text: '发传单 +40元', money: 40, energy: -18, mood: -5 },
+      { id: 'job_tea', text: '奶茶店帮工 +70元', money: 70, energy: -25, mood: -3 },
+      { id: 'job_tutor', text: '家教辅导 +120元', money: 120, energy: -20, study: 5 },
+      { id: 'job_errand', text: '帮人跑腿 +25元', money: 25, energy: -10, mood: -2 }
     ]
   },
   dorm_night: {
@@ -107,10 +121,26 @@ export const SCENES = {
 // 时间段可用场景
 export const PERIOD_SCENES = {
   1: ['morning', 'canteen_breakfast', 'classroom', 'library'],  // 早上
-  2: ['canteen_lunch', 'playground', 'shop'],                     // 中午
+  2: ['canteen_lunch', 'playground', 'shop', 'part_time'],        // 中午
   3: ['classroom', 'library', 'playground', 'shop'],              // 下午
-  4: ['dorm_night', 'library', 'canteen_lunch']                   // 晚上(食堂用晚餐)
+  4: ['dorm_night', 'library', 'canteen_lunch', 'part_time']      // 晚上(食堂用晚餐)
 };
+
+// 课程池（每天按天数固定排课，无需随机种子）
+export const COURSES = [
+  { id: 'math', name: '高等数学', icon: '📐', room: '三教201', diff: 6 },
+  { id: 'english', name: '大学英语', icon: '🔤', room: '外语楼105', diff: 4 },
+  { id: 'physics', name: '大学物理', icon: '🧪', room: '理科楼302', diff: 7 },
+  { id: 'code', name: '程序设计', icon: '💻', room: '机房A', diff: 5 },
+  { id: 'history', name: '近代史纲要', icon: '📜', room: '文科楼401', diff: 2 },
+  { id: 'pe', name: '体育课', icon: '🏃', room: '操场', diff: 1 }
+];
+
+// 考试安排：第 7 天期中，第 14 天期末（都在晚上时段）
+export const EXAMS = [
+  { id: 'midterm', name: '期中考试', day: 7, period: 4, icon: '📝' },
+  { id: 'final', name: '期末考试', day: 14, period: 4, icon: '🎯' }
+];
 
 // 随机事件库
 export const RANDOM_EVENTS = [
@@ -219,6 +249,14 @@ export const RANDOM_EVENTS = [
 // 结局判定
 export const ENDINGS = [
   {
+    id: 'ending_top',
+    title: '全系第一',
+    condition: { study: 85, examAvg: 85 },
+    icon: '🥇',
+    desc: '期中期末双双高分，你站上了年级榜首，奖学金拿到手软！',
+    bg: '#0984e3'
+  },
+  {
     id: 'ending_scholar',
     title: '学霸之路',
     condition: { study: 80 },
@@ -257,6 +295,14 @@ export const ENDINGS = [
     icon: '😊',
     desc: '虽然不是最优秀的，但每天都很快乐！',
     bg: '#fdcb6e'
+  },
+  {
+    id: 'ending_fail',
+    title: '挂科留级',
+    condition: {},
+    icon: '📉',
+    desc: '两场考试一塌糊涂，暑假得提前回来补考了……',
+    bg: '#b2bec3'
   },
   {
     id: 'ending_graduate',
@@ -300,11 +346,36 @@ export const ENDINGS = [
   }
 ];
 
+// 成就列表（判定逻辑在 gameEngine.evalAchievement 中）
+export const ACHIEVEMENTS = [
+  { id: 'first_step', name: '初入校园', desc: '开始大学生活', icon: '🌱' },
+  { id: 'attend10', name: '全勤学霸', desc: '累计上课 10 次', icon: '📖' },
+  { id: 'skip5', name: '逃课大王', desc: '累计翘课 5 次', icon: '🏃' },
+  { id: 'work5', name: '打工达人', desc: '累计兼职 5 次', icon: '💼' },
+  { id: 'eat10', name: '食堂常客', desc: '累计吃饭 10 次', icon: '🍚' },
+  { id: 'buy10', name: '剁手党', desc: '累计购物 10 次', icon: '🛍️' },
+  { id: 'sport5', name: '运动健将', desc: '累计锻炼 5 次', icon: '⚽' },
+  { id: 'night5', name: '熬夜冠军', desc: '熬夜复习 5 次', icon: '🌙' },
+  { id: 'study90', name: '学神', desc: '学业达到 90', icon: '🎓' },
+  { id: 'money1000', name: '小富翁', desc: '存款达到 1000 元', icon: '💰' },
+  { id: 'health95', name: '铁人', desc: '健康达到 95', icon: '❤️' },
+  { id: 'social90', name: '万人迷', desc: '社交达到 90', icon: '🌟' },
+  { id: 'mood95', name: '开心果', desc: '心情达到 95', icon: '😊' },
+  { id: 'midterm60', name: '期中过关', desc: '期中考试达到 60 分', icon: '📝' },
+  { id: 'exam85', name: '绩点怪物', desc: '考试平均分达到 85', icon: '🥇' },
+  { id: 'exampass', name: '双科全过', desc: '期中期末都及格', icon: '✅' },
+  { id: 'poor', name: '绝境逢生', desc: '经历过身无分文', icon: '🪙' },
+  { id: 'good_ending', name: '好结局', desc: '达成任意一个好结局', icon: '🏆' },
+  { id: 'all_ending', name: '结局收藏家', desc: '解锁全部结局', icon: '📚' },
+  { id: 'run2', name: '二周目', desc: '开启第二周目', icon: '🔄' }
+];
+
 // 游戏常量
 export const GAME_CONFIG = {
   MAX_DAYS: 14,  // 游戏总天数
   MAX_PERIOD: 4, // 每天时段数
-  STORAGE_KEY: 'campus_game_data'
+  STORAGE_KEY: 'campus_game_data',
+  META_KEY: 'campus_meta_v1'
 };
 
 // 统计数值

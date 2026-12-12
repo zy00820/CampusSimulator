@@ -12,6 +12,12 @@
         <text class="menu-arrow">›</text>
       </div>
       <div class="menu-sep"></div>
+      <div class="menu-item" @click="goAchievements">
+        <text class="menu-icon">🏆</text>
+        <text class="menu-label">成就与图鉴</text>
+        <text class="menu-arrow">›</text>
+      </div>
+      <div class="menu-sep"></div>
       <div class="menu-item" @click="goDonate">
         <text class="menu-icon">💝</text>
         <text class="menu-label">赞赏支持</text>
@@ -20,17 +26,27 @@
     </div>
 
     <div class="info-card">
-      <text class="info-text">校园模拟器 v1.0.0</text>
-      <text class="info-sub">感谢游玩！</text>
+      <text class="info-text">校园模拟器 v1.1.0</text>
+      <text class="info-sub">第 {{runText}} 周目 · 感谢游玩！</text>
     </div>
   </div>
 </template>
 
 <script>
+import gameEngine from '../../assets/gameEngine.js';
 import router from '@blueos.app.appmanager.router';
 
 export default {
-  data: {},
+  data: {
+    runText: '1'
+  },
+
+  onReady() {
+    var self = this;
+    gameEngine.getMeta().then(function(meta) {
+      self.runText = String(meta.runs || 1);
+    });
+  },
 
   goBack() {
     router.back();
@@ -38,6 +54,10 @@ export default {
 
   goAbout() {
     router.push({ uri: '/pages/About' });
+  },
+
+  goAchievements() {
+    router.push({ uri: '/pages/Achievements' });
   },
 
   goDonate() {

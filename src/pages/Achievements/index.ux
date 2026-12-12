@@ -1,0 +1,270 @@
+<template>
+  <div class="page">
+    <div class="header">
+      <input type="button" class="btn-back" value="←" @click="goBack" />
+      <text class="title">🏆 成就图鉴</text>
+    </div>
+
+    <div class="summary">
+      <text class="sum-text">成就 {{achDone}}/{{achTotal}} · 结局 {{endingDone}}/{{endingTotal}}</text>
+      <text class="sum-sub">第 {{runs}} 周目 · 最高均分 {{bestExam}}</text>
+    </div>
+
+    <scroll scroll-y="true" class="wrap">
+      <div class="inner">
+        <text class="sec">成就</text>
+        <div class="grid">
+          <div class="col">
+            <div class="ach-item" for="(i, a) in leftAch" tid="al{{i}}">
+              <text class="ach-icon">{{a.icon}}</text>
+              <div class="ach-info">
+                <text class="ach-name" style="color: {{a.color}};">{{a.name}}</text>
+                <text class="ach-desc">{{a.desc}}</text>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="ach-item" for="(i, a) in rightAch" tid="ar{{i}}">
+              <text class="ach-icon">{{a.icon}}</text>
+              <div class="ach-info">
+                <text class="ach-name" style="color: {{a.color}};">{{a.name}}</text>
+                <text class="ach-desc">{{a.desc}}</text>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <text class="sec">结局图鉴</text>
+        <div class="grid">
+          <div class="col">
+            <div class="end-item" for="(i, e) in leftEnd" tid="el{{i}}">
+              <text class="end-icon">{{e.icon}}</text>
+              <text class="end-name" style="color: {{e.color}};">{{e.name}}</text>
+            </div>
+          </div>
+          <div class="col">
+            <div class="end-item" for="(i, e) in rightEnd" tid="er{{i}}">
+              <text class="end-icon">{{e.icon}}</text>
+              <text class="end-name" style="color: {{e.color}};">{{e.name}}</text>
+            </div>
+          </div>
+        </div>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import gameEngine from '../../assets/gameEngine.js';
+import { ACHIEVEMENTS, ENDINGS } from '../../assets/gameData.js';
+import router from '@blueos.app.appmanager.router';
+
+export default {
+  data: {
+    achDone: 0,
+    achTotal: ACHIEVEMENTS.length,
+    endingDone: 0,
+    endingTotal: ENDINGS.length,
+    runs: 1,
+    bestExam: 0,
+    leftAch: [],
+    rightAch: [],
+    leftEnd: [],
+    rightEnd: []
+  },
+
+  onReady() {
+    this.load();
+  },
+
+  onShow() {
+    this.load();
+  },
+
+  load() {
+    var self = this;
+    gameEngine.getMeta().then(function(meta) {
+      var unlocked = meta.unlocked || {};
+      var endings = meta.endings || {};
+
+      var leftA = [];
+      var rightA = [];
+      var done = 0;
+      for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+        var a = ACHIEVEMENTS[i];
+        var ok = !!unlocked[a.id];
+        if (ok) done++;
+        var item = {
+          icon: a.icon,
+          name: ok ? a.name : a.name + '（未解锁）',
+          desc: a.desc,
+          color: ok ? '#fdcb6e' : '#666666'
+        };
+        if (i % 2 === 0) { leftA.push(item); } else { rightA.push(item); }
+      }
+
+      var leftE = [];
+      var rightE = [];
+      var eDone = 0;
+      for (var j = 0; j < ENDINGS.length; j++) {
+        var e = ENDINGS[j];
+        var got = !!endings[e.id];
+        if (got) eDone++;
+        var item2 = {
+          icon: got ? e.icon : '❓',
+          name: got ? e.title : '未解锁',
+          color: got ? '#ffffff' : '#555555'
+        };
+        if (j % 2 === 0) { leftE.push(item2); } else { rightE.push(item2); }
+      }
+
+      self.achDone = done;
+      self.endingDone = eDone;
+      self.leftAch = leftA;
+      self.rightAch = rightA;
+      self.leftEnd = leftE;
+      self.rightEnd = rightE;
+      self.runs = meta.runs || 1;
+      self.bestExam = meta.bestExam || 0;
+    });
+  },
+
+  goBack() {
+    router.back();
+  }
+};
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  background-color: #1a1a2e;
+}
+
+.header {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.btn-back {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  background-color: #636e72;
+  color: #fff;
+  border-radius: 15px;
+  margin-right: 8px;
+}
+
+.title {
+  color: #fff;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.summary {
+  width: 100%;
+  padding: 6px 10px;
+  background-color: #16213e;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.sum-text {
+  color: #fdcb6e;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.sum-sub {
+  color: #888;
+  font-size: 9px;
+  margin-top: 2px;
+}
+
+.wrap {
+  width: 100%;
+  height: 282px;
+  flex-direction: column;
+}
+
+.inner {
+  flex-direction: column;
+  padding-bottom: 8px;
+}
+
+.sec {
+  color: #9b8fe0;
+  font-size: 11px;
+  font-weight: bold;
+  margin: 4px 0 4px 4px;
+}
+
+.grid {
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.col {
+  width: 49%;
+  flex-direction: column;
+}
+
+.ach-item {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  padding: 4px;
+  background-color: #16213e;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+
+.ach-icon {
+  font-size: 14px;
+  margin-right: 4px;
+}
+
+.ach-info {
+  flex: 1;
+  flex-direction: column;
+}
+
+.ach-name {
+  font-size: 9px;
+  font-weight: bold;
+  lines: 1;
+}
+
+.ach-desc {
+  color: #777;
+  font-size: 8px;
+  lines: 1;
+}
+
+.end-item {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  padding: 5px 6px;
+  background-color: #16213e;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+
+.end-icon {
+  font-size: 13px;
+  margin-right: 5px;
+}
+
+.end-name {
+  font-size: 10px;
+}
+</style>

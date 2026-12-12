@@ -3,6 +3,7 @@
     <!-- 顶部状态栏 -->
     <div class="status-bar">
       <text class="day-text">{{dayText}}</text>
+      <text class="money-text">💰 {{moneyText}}</text>
       <text class="period-text" style="background-color: {{periodBg}};">{{periodName}}</text>
     </div>
 
@@ -20,9 +21,10 @@
     <!-- 地点选择：两列 -->
     <div class="scene-section" if="{{!showAction && !showEvent}}">
       <text class="section-title">选择地点</text>
+      <text class="sched-text">📖 今日课表：{{schedText}}</text>
       <div class="scene-grid">
         <div class="scene-col">
-          <div class="scene-card" for="(i, it) in leftScenes" @click="selectScene(it.idx)">
+          <div class="scene-card" style="border-color: {{it.borderColor}};" for="(i, it) in leftScenes" @click="selectScene(it.idx)">
             <image class="scene-bg-img" src="{{it.bgImg}}" alt="" />
             <div class="scene-card-inner">
               <text class="scene-name">{{it.icon}} {{it.name}}</text>
@@ -30,7 +32,7 @@
           </div>
         </div>
         <div class="scene-col">
-          <div class="scene-card" for="(i, it) in rightScenes" @click="selectScene(it.idx)">
+          <div class="scene-card" style="border-color: {{it.borderColor}};" for="(i, it) in rightScenes" @click="selectScene(it.idx)">
             <image class="scene-bg-img" src="{{it.bgImg}}" alt="" />
             <div class="scene-card-inner">
               <text class="scene-name">{{it.icon}} {{it.name}}</text>
@@ -94,6 +96,8 @@ export default {
   data: {
     gameData: null,
     dayText: '第 1 天',
+    moneyText: '100元',
+    schedText: '',
     availableScenes: [],
     leftScenes: [],
     rightScenes: [],
@@ -129,19 +133,41 @@ export default {
     if (!this.gameData) return;
     this.periodName = gameEngine.getPeriodName(this.gameData.period);
     this.periodBg = this.periodColors[(this.gameData.period - 1) % 4];
-    this.availableScenes = gameEngine.getAvailableScenes(this.gameData.period);
     this.dayText = '第 ' + this.gameData.day + ' 天';
+    this.moneyText = this.gameData.money + '元';
+
+    // 今日课表文案（当前时段高亮）
+    var sched = gameEngine.getSchedule(this.gameData.day);
+    var schedParts = [];
+    for (var s = 0; s < sched.length; s++) {
+      var mark = sched[s].period === this.gameData.period ? ' ←现在' : '';
+      schedParts.push(gameEngine.getPeriodShort(sched[s].period) + sched[s].course.name + mark);
+    }
+    this.schedText = schedParts.join('  ');
+
+    // 场景列表：考试 > 上课 > 普通地点
+    var scenes = [];
+    var exam = gameEngine.getExamForPeriod(this.gameData.day, this.gameData.period);
+    if (exam) scenes.push(gameEngine.getExamScene(exam));
+    var classScene = gameEngine.getClassScene(this.gameData.day, this.gameData.period);
+    if (classScene) scenes.push(classScene);
+    scenes = scenes.concat(gameEngine.getAvailableScenes(this.gameData.period));
+    this.availableScenes = scenes;
 
     // 分成左右两列（避免 flex-wrap 在真机失效）
     var left = [];
     var right = [];
     for (var j = 0; j < this.availableScenes.length; j++) {
       var sc = this.availableScenes[j];
+      var color = 'rgba(255,255,255,0.18)';
+      if (sc.exam) color = '#e74c3c';
+      else if (sc.classNow) color = '#fdcb6e';
       var item = {
         idx: j,
         icon: sc.icon || '',
         name: sc.name || '',
-        bgImg: sc.bgImg || ''
+        bgImg: sc.bgImg || '',
+        borderColor: color
       };
       if (j % 2 === 0) { left.push(item); } else { right.push(item); }
     }
@@ -189,7 +215,12 @@ export default {
   doSceneAction(actionIdx) {
     if (!this.curScene) return;
     var action = this.curScene.actions[actionIdx];
-    var self = this;
+
+    // 考试场景单独结算
+    if (this.curScene.exam) {
+      this.takeExam();
+      return;
+    }
 
     // 体力不足检查
     if (action.energy < 0 && this.gameData.energy + action.energy < 0) {
@@ -197,33 +228,56 @@ export default {
       return;
     }
 
+    // 余额不足检查
+    if (action.money < 0 && this.gameData.money + action.money < 0) {
+      try { prompt.showToast({ message: '钱不够了！' }); } catch (e) {}
+      return;
+    }
+
     this.gameData = gameEngine.doAction(this.gameData, action);
     this.gameData = gameEngine.advanceTime(this.gameData);
+    this.saveAndRefresh();
+  },
 
+  takeExam() {
+    var exam = gameEngine.getExamForPeriod(this.gameData.day, this.gameData.period);
+    if (!exam) { this.closeScene(); return; }
+    this.gameData = gameEngine.doExam(this.gameData, exam);
+    this.gameData = gameEngine.advanceTime(this.gameData);
+    this.saveAndRefresh();
+  },
+
+  saveAndRefresh() {
+    var self = this;
     gameEngine.saveData(this.gameData).then(function() {
+      return gameEngine.syncMeta(self.gameData);
+    }).then(function(newOnes) {
       self.closeScene();
+      self.showEvent = false;
+      self.pendingEvent = null;
       self.afterLoad();
-
+      self.notifyAchievements(newOnes);
       if (self.gameData.gameOver) {
         router.replace({ uri: '/pages/Ending' });
       }
     });
   },
 
+  notifyAchievements(list) {
+    if (!list || list.length === 0) return;
+    var msg = list.length > 1
+      ? ('🏆 解锁 ' + list.length + ' 个成就：' + list[0].name)
+      : ('🏆 成就解锁：' + list[0].name);
+    try { prompt.showToast({ message: msg }); } catch (e) {}
+  },
+
   chooseEvent(idx) {
     if (!this.pendingEvent) return;
     var choice = this.pendingEvent.choices[idx];
-    var self = this;
     this.gameData = gameEngine.handleEventChoice(this.gameData, choice);
     this.showEvent = false;
     this.pendingEvent = null;
-
-    gameEngine.saveData(this.gameData).then(function() {
-      self.afterLoad();
-      if (self.gameData.gameOver) {
-        router.replace({ uri: '/pages/Ending' });
-      }
-    });
+    this.saveAndRefresh();
   },
 
   goStatus() {
@@ -236,7 +290,7 @@ export default {
 
   restartGame() {
     var self = this;
-    gameEngine.resetGame().then(function(data) {
+    gameEngine.startNewRun(false).then(function(data) {
       self.gameData = data;
       self.closeScene();
       self.showEvent = false;
@@ -287,6 +341,12 @@ export default {
 .day-text {
   color: #fff;
   font-size: 13px;
+  font-weight: bold;
+}
+
+.money-text {
+  color: #fdcb6e;
+  font-size: 11px;
   font-weight: bold;
 }
 
@@ -359,6 +419,14 @@ export default {
 .section-title {
   color: rgba(220, 200, 255, 0.75);
   font-size: 11px;
+  margin-bottom: 4px;
+  padding-left: 4px;
+}
+
+.sched-text {
+  color: rgba(180, 200, 255, 0.85);
+  font-size: 9px;
+  lines: 1;
   margin-bottom: 4px;
   padding-left: 4px;
 }
@@ -455,9 +523,9 @@ export default {
 
 .action-btn {
   width: 100%;
-  height: 32px;
-  margin-bottom: 4px;
-  font-size: 12px;
+  height: 30px;
+  margin-bottom: 3px;
+  font-size: 11px;
   background-color: #5A4BD6;
   border-radius: 6px;
   border-width: 1px;

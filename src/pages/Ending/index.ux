@@ -4,6 +4,7 @@
       <text class="ending-icon">{{endingIcon}}</text>
     </div>
     <text class="ending-title">{{endingTitle}}</text>
+    <text class="run-text">第 {{run}} 周目 · 考试均分 {{examAvg}}</text>
     <text class="ending-desc">{{endingDesc}}</text>
 
     <div class="stats-box">
@@ -30,6 +31,8 @@ export default {
     endingDesc: '',
     endingIcon: '🎮',
     endingBg: '#1a1a2e',
+    run: 1,
+    examAvg: 0,
     statList: []
   },
 
@@ -44,20 +47,33 @@ export default {
         self.endingIcon = ending.icon;
         self.endingBg = ending.bg;
       }
-      self.statList = [
+      self.run = data.run || 1;
+      self.examAvg = data.examAvg || 0;
+
+      var list = [
         { icon: '📚', name: '最终学业', value: data.study },
         { icon: '❤️', name: '最终健康', value: data.health },
         { icon: '😊', name: '最终心情', value: data.mood },
         { icon: '👥', name: '最终社交', value: data.social },
         { icon: '💰', name: '存款', value: data.money + '元' },
-        { icon: '📅', name: '度过天数', value: data.day + '天' }
+        { icon: '📅', name: '度过天数', value: Math.min(data.day, 14) + '天' }
       ];
+      var exams = data.exams || [];
+      for (var i = 0; i < exams.length; i++) {
+        list.push({ icon: '📝', name: exams[i].name, value: exams[i].score + '分 ' + exams[i].grade });
+      }
+      self.statList = list;
+
+      // 结算结局图鉴与成就
+      gameEngine.syncMeta(data);
+      gameEngine.getMeta().then(function(meta) {
+        self.run = meta.runs || self.run;
+      });
     });
   },
 
   restartGame() {
-    var self = this;
-    gameEngine.resetGame().then(function() {
+    gameEngine.startNewRun(true).then(function() {
       router.replace({ uri: '/pages/Home' });
     });
   }
@@ -75,17 +91,17 @@ export default {
 }
 
 .icon-wrap {
-  width: 70px;
-  height: 70px;
-  border-radius: 35px;
+  width: 58px;
+  height: 58px;
+  border-radius: 29px;
   background-color: rgba(255,255,255,0.2);
   justify-content: center;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .ending-icon {
-  font-size: 40px;
+  font-size: 32px;
 }
 
 .ending-title {
@@ -103,12 +119,18 @@ export default {
   margin-bottom: 12px;
 }
 
+.run-text {
+  color: rgba(255,255,255,0.75);
+  font-size: 10px;
+  margin-bottom: 4px;
+}
+
 .stats-box {
   width: 90%;
-  padding: 10px;
+  padding: 8px;
   background-color: rgba(0,0,0,0.3);
   border-radius: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .stats-title {
